@@ -69,7 +69,7 @@ function draw(now){
     const e=1-(1-k)**4,r=p.r+(1-e)*S*1.6,a=p.a+(1-e)*2.5;
     x.globalAlpha=e;x.fillStyle=p.color;x.font=p.font;x.fillText(p.t,Math.cos(a)*r,Math.sin(a)*r);
   }
-  const fade=clamp((t-2600)/1200);
+  const fade=clamp((t-1200)/2400);
   if(fade){
     x.save();x.globalAlpha=fade;x.globalCompositeOperation='destination-out';
     x.translate(0,-.295*S);x.scale(1,.34);
@@ -78,12 +78,14 @@ function draw(now){
     x.fillStyle=g;x.fillRect(-1.2*S,-1.2*S,2.4*S,2.4*S);x.restore();
   }
   x.globalAlpha=1;x.textAlign='left';x.fillStyle='#fff';x.shadowColor='#ff2e63';x.shadowBlur=18;
-  let from=3000;
+  let n=0;x.textAlign='center';
   for(const l of lines){
     x.font=font(800,l.size);let px=-l.w/2;
     for(const ch of l.t){
-      const k=clamp((t-from)/450);from+=90;
-      x.globalAlpha=k;x.fillText(ch,px,-l.y*S+(1-k)*14);px+=x.measureText(ch).width;
+      const w=x.measureText(ch).width,tx=px+w/2,ty=-l.y*S;px+=w;
+      const k=clamp((t-500-(n++*389)%1700)/1400);if(!k)continue;
+      const e=1-(1-k)**4,r=Math.hypot(tx,ty)+(1-e)*S*1.6,a=Math.atan2(ty,tx)+(1-e)*2.5;
+      x.globalAlpha=e;x.fillText(ch,Math.cos(a)*r,Math.sin(a)*r);
     }
   }
   x.restore();requestAnimationFrame(draw);
