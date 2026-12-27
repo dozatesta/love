@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Для тебя</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#2a0a1f;font-family:system-ui,sans-serif}
+canvas{display:block;width:100%;height:100%}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Сердце из слов «я тебя люблю» на разных языках. Нажми, чтобы собрать заново."></canvas>
+<script>
+const words=["Я тебя люблю","I love you","Je t’aime","Te amo","Ti amo","Ich liebe dich","Eu te amo","Ik hou van jou","Jag älskar dig","Jeg elsker dig","Jeg elsker deg","Minä rakastan sinua","Ég elska þig","Kocham cię","Miluji tě","Ľúbim ťa","Я тебе кохаю","Я цябе кахаю","Обичам те","Волим те","Volim te","Ljubim te","Te iubesc","Szeretlek","Të dua","Σ’ αγαπώ","Seni seviyorum","Мен сені жақсы көремін","Мин һине яратам","Мин сине яратам","Sәni sevirəm","Men seni sevaman","Ман туро дӯст медорам","მე შენ მიყვარხარ","Ես քեզ սիրում եմ","אני אוהב אותך","أحبك","دوستت دارم","मैं तुमसे प्यार करता हूँ","আমি তোমাকে ভালোবাসি","நான் உன்னை காதலிக்கிறேன்","我爱你","愛してる","사랑해","ฉันรักคุณ","Anh yêu em","Aku cinta kamu","Saya cinta padamu","Mahal kita","Nakupenda","Ek is lief vir jou","Ngiyakuthanda","Aloha wau iā ‘oe","Is breá liom tú","Rwy’n dy garu di","Maite zaitut","T’estimo","Mi amas vin","Te amo multum","Би чамд хайртай"];
+words[30]="Səni sevirəm";
+try{const t=window.Telegram.WebApp;t.ready();t.expand()}catch(e){}
+const c=document.getElementById('c'),x=c.getContext('2d'),colors=['#ff4d7d','#ff85a8','#ffc2d4','#ff2e63','#fff'];
+let W,H,items=[],start;
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function inHeart(px,py){const a=px*px+py*py-1;return a*a*a-px*px*py*py*py<=0}
+function build(){
+  const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);
+  const s=Math.min(W/2.45,H/2.7),cx=W/2,cy=H/2-s*.1,boxes=[];items=[];
+  for(let n=0,i=0;n<9000&&items.length<320;n++){
+    const big=items.length===0;
+    const text=big?words[0]:words[i%words.length];
+    const size=big?s*.19:Math.max(7,s*(n<1500?.085:n<4000?.065:.048));
+    x.font=(big?'700 ':'500 ')+size+'px system-ui,sans-serif';
+    const w=x.measureText(text).width,h=size*1.15;
+    const px=big?cx:cx+(Math.random()*2.3-1.15)*s,py=big?cy:cy+(Math.random()*2.3-1.15)*s;
+    const fit=[-.5,0,.5].every(k=>[-.4,.4].every(m=>inHeart((px+k*w-cx)/s,-(py+m*h-cy)/s+.1)));
+    const box=[px-w/2-1,py-h/2,px+w/2+1,py+h/2];
+    if(!fit||boxes.some(b=>box[0]<b[2]&&box[2]>b[0]&&box[1]<b[3]&&box[3]>b[1]))continue;
+    boxes.push(box);
+    items.push({text,font:x.font,px,py,color:big?'#fff':colors[i%colors.length],fx:Math.random()*W,fy:Math.random()*H,delay:big?1600:Math.random()*1200});
+    i++;
+  }
+  start=performance.now();
+}
+function draw(now){
+  x.clearRect(0,0,W,H);x.textAlign='center';x.textBaseline='middle';
+  const t=now-start,beat=!still&&t>3000?1+.025*Math.pow(Math.max(0,Math.sin(t/220)),6):1;
+  x.save();x.translate(W/2,H/2);x.scale(beat,beat);x.translate(-W/2,-H/2);
+  for(const p of items){
+    const k=still?1:Math.min(1,Math.max(0,(t-p.delay)/1200)),e=1-Math.pow(1-k,3);
+    x.globalAlpha=e;x.font=p.font;x.fillStyle=p.color;
+    x.fillText(p.text,p.fx+(p.px-p.fx)*e,p.fy+(p.py-p.fy)*e);
+  }
+  x.restore();requestAnimationFrame(draw);
+}
+addEventListener('resize',build);c.addEventListener('click',build);
+build();requestAnimationFrame(draw);
+</script>
+</body>
+</html>
