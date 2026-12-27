@@ -6,7 +6,7 @@
 <title>Для тебя</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#2a0a1f;font-family:system-ui,sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 46%,#4a1430 0%,#24091b 55%,#12050f 100%);font-family:system-ui,sans-serif}
 canvas{display:block;width:100%;height:100%}
 </style>
 </head>
@@ -16,18 +16,27 @@ canvas{display:block;width:100%;height:100%}
 const words=["Я тебя люблю","I love you","Je t’aime","Te amo","Ti amo","Ich liebe dich","Eu te amo","Ik hou van jou","Jag älskar dig","Jeg elsker dig","Jeg elsker deg","Minä rakastan sinua","Ég elska þig","Kocham cię","Miluji tě","Ľúbim ťa","Я тебе кохаю","Я цябе кахаю","Обичам те","Волим те","Volim te","Ljubim te","Te iubesc","Szeretlek","Të dua","Σ’ αγαπώ","Seni seviyorum","Мен сені жақсы көремін","Мин һине яратам","Мин сине яратам","Sәni sevirəm","Men seni sevaman","Ман туро дӯст медорам","მე შენ მიყვარხარ","Ես քեզ սիրում եմ","אני אוהב אותך","أحبك","دوستت دارم","मैं तुमसे प्यार करता हूँ","আমি তোমাকে ভালোবাসি","நான் உன்னை காதலிக்கிறேன்","我爱你","愛してる","사랑해","ฉันรักคุณ","Anh yêu em","Aku cinta kamu","Saya cinta padamu","Mahal kita","Nakupenda","Ek is lief vir jou","Ngiyakuthanda","Aloha wau iā ‘oe","Is breá liom tú","Rwy’n dy garu di","Maite zaitut","T’estimo","Mi amas vin","Te amo multum","Би чамд хайртай"];
 words[30]="Səni sevirəm";
 try{const t=window.Telegram.WebApp;t.ready();t.expand()}catch(e){}
-const c=document.getElementById('c'),x=c.getContext('2d'),colors=['#ff4d7d','#ff85a8','#ffc2d4','#ff2e63','#fff'];
+const c=document.getElementById('c'),x=c.getContext('2d'),colors=['#e8768f','#f29bab','#f7c4c9','#d95f7e','#fbe3df'];
 let W,H,items=[],start;
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function inHeart(px,py){const a=px*px+py*py-1;return a*a*a-px*px*py*py*py<=0}
 const clamp=v=>Math.min(1,Math.max(0,v)),font=(w,z)=>w+' '+z+'px system-ui,sans-serif';
 let lines=[],S,CX,CY;
+const ease=k=>k*k*k*(k*(6*k-15)+10),SERIF='italic 700 ',serif=z=>SERIF+z+'px Georgia,"Times New Roman",serif';
+function sprite(t,f,color,glow){
+  const d=devicePixelRatio||1,o=document.createElement('canvas'),g=o.getContext('2d');
+  g.font=f;const z=parseFloat(f.match(/([\d.]+)px/)[1]),w=g.measureText(t).width+z*1.4,h=z*2.4;
+  o.width=Math.ceil(w*d);o.height=Math.ceil(h*d);g.scale(d,d);g.font=f;g.textAlign='center';g.textBaseline='middle';
+  g.fillStyle=color;g.shadowColor=glow;g.shadowBlur=z*.45*d;g.fillText(t,w/2,h/2);
+  return{o,w,h};
+}
+const put=(q,px,py)=>x.drawImage(q.o,px-q.w/2,py-q.h/2,q.w,q.h);
 function build(){
   const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);
   const s=S=Math.min(W/2.4,H/2.6),step=.075,fs=s*step*.86;CX=W/2;CY=H/2+s*.12;items=[];
   lines=[['Я люблю тебя,',.42],['моя Катенька',.17]].map(([t,y])=>{
-    x.font=font(800,100);const size=Math.min(s*.22,155*s/x.measureText(t).width);
-    x.font=font(800,size);return{t,y,size,w:x.measureText(t).width};
+    x.font=serif(100);const size=Math.min(s*.23,160*s/x.measureText(t).width);
+    x.font=serif(size);return{t,y,size,w:x.measureText(t).width};
   });
   let i=0;
   for(let y=1.2;y>-.98;y-=step){
@@ -48,16 +57,20 @@ function build(){
       const k=width/total;let px=CX+l*s;
       for(const [t,w] of list){
         const tx=px+w*k/2,ty=CY-y*s;
-        items.push({t,font:font(600,fs*k),tx,ty,color:colors[i++%4],r:Math.hypot(tx-CX,ty-CY),a:Math.atan2(ty-CY,tx-CX),delay:(y+1)*850+Math.random()*350});
+        items.push({q:sprite(t,font(500,fs*k),colors[i++%5],'rgba(255,110,150,.35)'),tx,ty,r:Math.hypot(tx-CX,ty-CY),a:Math.atan2(ty-CY,tx-CX),delay:(y+1)*850+Math.random()*350});
         px+=(w+gap)*k;
       }
     }
+  }
+  for(const l of lines){
+    x.font=serif(l.size);let px=-l.w/2;
+    l.chars=[...l.t].map(ch=>{const w=x.measureText(ch).width,o={q:sprite(ch,serif(l.size),'#fff4f1','#ff5c8a'),tx:px+w/2};px+=w;return o});
   }
   start=performance.now();
 }
 function draw(now){
   const real=still?1e5:now-start,t=Math.max(0,real-2800)*.45;x.clearRect(0,0,W,H);x.textBaseline='middle';
-  const phase=(real%1300)/1300,beat=t>3900?1+.04*(Math.exp(-((phase-.1)**2)*300)+.6*Math.exp(-((phase-.3)**2)*300)):1;
+  const phase=(real%1300)/1300,beat=1+.018*Math.sin(real/520)*clamp((t-3600)/900);
   for(let n=0;n<14;n++){
     const p=(now/9000+n*.137)%1;x.globalAlpha=.35*Math.sin(p*Math.PI)*clamp(real/3000);
     x.fillStyle=colors[n%3];x.textAlign='center';x.font=font(400,10+n%4*5);
@@ -72,8 +85,8 @@ function draw(now){
   x.save();x.translate(CX,CY);x.scale(beat,beat);x.textAlign='center';
   for(const p of items){
     const k=clamp((t-p.delay)/1400);if(!k)continue;
-    const e=1-(1-k)**4,r=p.r+(1-e)*S*1.6,a=p.a+(1-e)*2.5;
-    x.globalAlpha=e;x.fillStyle=p.color;x.font=p.font;x.fillText(p.t,Math.cos(a)*r,Math.sin(a)*r);
+    const e=ease(k),r=p.r+(1-e)*S*1.1,a=p.a+(1-e)*1.4;
+    x.globalAlpha=e;put(p.q,Math.cos(a)*r,Math.sin(a)*r);
   }
   const fade=clamp((t-1200)/2400);
   if(fade){
@@ -83,20 +96,15 @@ function draw(now){
     g.addColorStop(0,'rgba(0,0,0,.94)');g.addColorStop(.62,'rgba(0,0,0,.88)');g.addColorStop(1,'rgba(0,0,0,0)');
     x.fillStyle=g;x.fillRect(-1.2*S,-1.2*S,2.4*S,2.4*S);x.restore();
   }
-  x.globalAlpha=1;x.textAlign='left';x.fillStyle='#fff';x.shadowColor='#ff2e63';x.shadowBlur=18;
-  let n=0;x.textAlign='center';
-  for(const l of lines){
-    x.font=font(800,l.size);let px=-l.w/2;
-    for(const ch of l.t){
-      const w=x.measureText(ch).width,tx=px+w/2,ty=-l.y*S;px+=w;
-      const k=clamp((t-500-(n++*389)%1700)/1400);if(!k)continue;
-      const e=1-(1-k)**4,r=Math.hypot(tx,ty)+(1-e)*S*1.6,a=Math.atan2(ty,tx)+(1-e)*2.5;
-      x.globalAlpha=e;x.fillText(ch,Math.cos(a)*r,Math.sin(a)*r);
-    }
+  let n=0;
+  for(const l of lines)for(const c of l.chars){
+    const k=clamp((t-500-(n++*389)%1700)/1400);if(!k)continue;
+    const e=ease(k),ty=-l.y*S,r=Math.hypot(c.tx,ty)+(1-e)*S*1.1,a=Math.atan2(ty,c.tx)+(1-e)*1.4;
+    x.globalAlpha=e;put(c.q,Math.cos(a)*r,Math.sin(a)*r);
   }
   const boom=(real-11500)/2600;
   if(boom>0&&boom<1){
-    x.shadowBlur=0;
+    x.textAlign='center';
     for(let m=0;m<60;m++){
       const a=m*2.4,r=(.3+(m%7)*.2)*S*1.4*(1-(1-boom)**3);
       x.globalAlpha=1-boom;x.fillStyle=colors[m%5];x.font=font(400,10+m%5*5);
