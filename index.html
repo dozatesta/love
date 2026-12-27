@@ -56,12 +56,18 @@ function build(){
   start=performance.now();
 }
 function draw(now){
-  const t=still?1e5:now-start;x.clearRect(0,0,W,H);x.textBaseline='middle';
-  const phase=(t%1300)/1300,beat=t>5200?1+.04*(Math.exp(-((phase-.1)**2)*300)+.6*Math.exp(-((phase-.3)**2)*300)):1;
+  const real=still?1e5:now-start,t=Math.max(0,real-2800)*.45;x.clearRect(0,0,W,H);x.textBaseline='middle';
+  const phase=(real%1300)/1300,beat=t>3900?1+.04*(Math.exp(-((phase-.1)**2)*300)+.6*Math.exp(-((phase-.3)**2)*300)):1;
   for(let n=0;n<14;n++){
-    const p=(now/9000+n*.137)%1;x.globalAlpha=.35*Math.sin(p*Math.PI)*clamp(t/3000);
+    const p=(now/9000+n*.137)%1;x.globalAlpha=.35*Math.sin(p*Math.PI)*clamp(real/3000);
     x.fillStyle=colors[n%3];x.textAlign='center';x.font=font(400,10+n%4*5);
     x.fillText('♥',(n*.618%1)*W,H*(1-p));
+  }
+  if(real<3600){
+    const q=Math.abs(Math.sin(real/330))**6,out=clamp((real-2800)/800);
+    x.textAlign='center';x.globalAlpha=clamp(real/500)*(1-out);
+    x.fillStyle='#ff2e63';x.font=font(400,S*(.32+.06*q+out*.6));x.fillText('♥',W/2,H/2-S*.15);
+    x.fillStyle='#fff';x.font=font(600,S*.12);x.fillText('Катенька, это тебе',W/2,H/2+S*.25);
   }
   x.save();x.translate(CX,CY);x.scale(beat,beat);x.textAlign='center';
   for(const p of items){
@@ -86,6 +92,15 @@ function draw(now){
       const k=clamp((t-500-(n++*389)%1700)/1400);if(!k)continue;
       const e=1-(1-k)**4,r=Math.hypot(tx,ty)+(1-e)*S*1.6,a=Math.atan2(ty,tx)+(1-e)*2.5;
       x.globalAlpha=e;x.fillText(ch,Math.cos(a)*r,Math.sin(a)*r);
+    }
+  }
+  const boom=(real-11500)/2600;
+  if(boom>0&&boom<1){
+    x.shadowBlur=0;
+    for(let m=0;m<60;m++){
+      const a=m*2.4,r=(.3+(m%7)*.2)*S*1.4*(1-(1-boom)**3);
+      x.globalAlpha=1-boom;x.fillStyle=colors[m%5];x.font=font(400,10+m%5*5);
+      x.fillText('♥',Math.cos(a)*r,Math.sin(a)*r+boom*boom*S*.4);
     }
   }
   x.restore();requestAnimationFrame(draw);
