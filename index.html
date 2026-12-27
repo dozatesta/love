@@ -33,7 +33,7 @@ function build(){
   for(let y=1.2;y>-.98;y-=step){
     const spans=[];let from=null;
     for(let u=-1.2;u<=1.2;u+=.005){
-      const on=inHeart(u,y)&&!lines.some(l=>Math.abs(y-l.y)<l.size*.55/s&&Math.abs(u)<l.w/2/s+.05);
+      const on=inHeart(u,y);
       if(on&&from===null)from=u;
       if(!on&&from!==null){spans.push([from,u]);from=null}
     }
@@ -44,7 +44,7 @@ function build(){
       if(width<fs*7){
         const best=words.map((_,n)=>words[(i+n)%words.length]).reduce((p,t)=>Math.abs(size(t)-width)<Math.abs(size(p)-width)?t:p);
         i+=7;list.push([best,size(best)]);total=size(best);
-      }else while(total<width){const t=words[i++%words.length],w=size(t);list.push([t,w]);total+=w+gap}
+      }else while(total<width){const t=words[i++%words.length],w=size(t);if(list.length&&total+w+gap-width>width-total)break;list.push([t,w]);total+=w+gap}
       const k=width/total;let px=CX+l*s;
       for(const [t,w] of list){
         const tx=px+w*k/2,ty=CY-y*s;
@@ -68,6 +68,14 @@ function draw(now){
     const k=clamp((t-p.delay)/1400);if(!k)continue;
     const e=1-(1-k)**4,r=p.r+(1-e)*S*1.6,a=p.a+(1-e)*2.5;
     x.globalAlpha=e;x.fillStyle=p.color;x.font=p.font;x.fillText(p.t,Math.cos(a)*r,Math.sin(a)*r);
+  }
+  const fade=clamp((t-2600)/1200);
+  if(fade){
+    x.save();x.globalAlpha=fade;x.globalCompositeOperation='destination-out';
+    x.translate(0,-.295*S);x.scale(1,.34);
+    const g=x.createRadialGradient(0,0,0,0,0,1.15*S);
+    g.addColorStop(0,'rgba(0,0,0,.94)');g.addColorStop(.62,'rgba(0,0,0,.88)');g.addColorStop(1,'rgba(0,0,0,0)');
+    x.fillStyle=g;x.fillRect(-1.2*S,-1.2*S,2.4*S,2.4*S);x.restore();
   }
   x.globalAlpha=1;x.textAlign='left';x.fillStyle='#fff';x.shadowColor='#ff2e63';x.shadowBlur=18;
   let from=3000;
