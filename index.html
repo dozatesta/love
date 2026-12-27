@@ -20,41 +20,63 @@ const c=document.getElementById('c'),x=c.getContext('2d'),colors=['#ff4d7d','#ff
 let W,H,items=[],start;
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function inHeart(px,py){const a=px*px+py*py-1;return a*a*a-px*px*py*py*py<=0}
+const clamp=v=>Math.min(1,Math.max(0,v)),font=(w,z)=>w+' '+z+'px system-ui,sans-serif';
+let lines=[],S,CX,CY;
 function build(){
   const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);
-  const s=Math.min(W/2.4,H/2.6),cx=W/2,cy=H/2+s*.12,step=.075,fs=s*step*.86;items=[];
-  const add=(text,size,weight,px,py,color,delay)=>items.push({text,font:weight+' '+size+'px system-ui,sans-serif',px,py,color,fx:Math.random()*W,fy:Math.random()*H,delay});
-  let i=1,row=0;
-  for(let y=1.2;y>-.98;y-=step,row++){
+  const s=S=Math.min(W/2.4,H/2.6),step=.075,fs=s*step*.86;CX=W/2;CY=H/2+s*.12;items=[];
+  lines=[['Я люблю тебя,',.42],['моя Катенька',.17]].map(([t,y])=>{
+    x.font=font(800,100);const size=Math.min(s*.22,155*s/x.measureText(t).width);
+    x.font=font(800,size);return{t,y,size,w:x.measureText(t).width};
+  });
+  let i=0;
+  for(let y=1.2;y>-.98;y-=step){
     const spans=[];let from=null;
     for(let u=-1.2;u<=1.2;u+=.005){
-      const on=inHeart(u,y)&&!(y<.5&&y>-.02&&Math.abs(u)<.9);
+      const on=inHeart(u,y)&&!lines.some(l=>Math.abs(y-l.y)<l.size*.55/s&&Math.abs(u)<l.w/2/s+.05);
       if(on&&from===null)from=u;
       if(!on&&from!==null){spans.push([from,u]);from=null}
     }
     for(const [l,r] of spans){
-      const width=(r-l)*s;if(width<fs)continue;
-      x.font='600 '+fs+'px system-ui,sans-serif';
-      const gap=fs*.3,list=[];let total=-gap;
-      while(total<width){const t=words[i++%words.length],w=x.measureText(t).width;list.push([t,w]);total+=w+gap}
-      const k=width/total;let px=cx+l*s;
-      for(const [t,w] of list){add(t,fs*k,600,px+w*k/2,cy-y*s,colors[i++%4],row*40+Math.random()*400);px+=(w+gap)*k}
+      const width=(r-l)*s;if(width<fs*1.5)continue;
+      x.font=font(600,fs);
+      const gap=fs*.3,size=t=>x.measureText(t).width,list=[];let total=-gap;
+      if(width<fs*7){
+        const best=words.map((_,n)=>words[(i+n)%words.length]).reduce((p,t)=>Math.abs(size(t)-width)<Math.abs(size(p)-width)?t:p);
+        i+=7;list.push([best,size(best)]);total=size(best);
+      }else while(total<width){const t=words[i++%words.length],w=size(t);list.push([t,w]);total+=w+gap}
+      const k=width/total;let px=CX+l*s;
+      for(const [t,w] of list){
+        const tx=px+w*k/2,ty=CY-y*s;
+        items.push({t,font:font(600,fs*k),tx,ty,color:colors[i++%4],r:Math.hypot(tx-CX,ty-CY),a:Math.atan2(ty-CY,tx-CX),delay:(y+1)*850+Math.random()*350});
+        px+=(w+gap)*k;
+      }
     }
   }
-  [['Я люблю тебя,',.36],['моя Катенька',.12]].forEach(([t,y])=>{
-    x.font='800 100px system-ui,sans-serif';
-    add(t,Math.min(s*.23,170*s/x.measureText(t).width),800,cx,cy-y*s,'#fff',1500);
-  });
   start=performance.now();
 }
 function draw(now){
-  x.clearRect(0,0,W,H);x.textAlign='center';x.textBaseline='middle';
-  const t=now-start,beat=!still&&t>3000?1+.025*Math.pow(Math.max(0,Math.sin(t/220)),6):1;
-  x.save();x.translate(W/2,H/2);x.scale(beat,beat);x.translate(-W/2,-H/2);
+  const t=still?1e5:now-start;x.clearRect(0,0,W,H);x.textBaseline='middle';
+  const phase=(t%1300)/1300,beat=t>5200?1+.04*(Math.exp(-((phase-.1)**2)*300)+.6*Math.exp(-((phase-.3)**2)*300)):1;
+  for(let n=0;n<14;n++){
+    const p=(now/9000+n*.137)%1;x.globalAlpha=.35*Math.sin(p*Math.PI)*clamp(t/3000);
+    x.fillStyle=colors[n%3];x.textAlign='center';x.font=font(400,10+n%4*5);
+    x.fillText('♥',(n*.618%1)*W,H*(1-p));
+  }
+  x.save();x.translate(CX,CY);x.scale(beat,beat);x.textAlign='center';
   for(const p of items){
-    const k=still?1:Math.min(1,Math.max(0,(t-p.delay)/1200)),e=1-Math.pow(1-k,3);
-    x.globalAlpha=e;x.font=p.font;x.fillStyle=p.color;
-    x.fillText(p.text,p.fx+(p.px-p.fx)*e,p.fy+(p.py-p.fy)*e);
+    const k=clamp((t-p.delay)/1400);if(!k)continue;
+    const e=1-(1-k)**4,r=p.r+(1-e)*S*1.6,a=p.a+(1-e)*2.5;
+    x.globalAlpha=e;x.fillStyle=p.color;x.font=p.font;x.fillText(p.t,Math.cos(a)*r,Math.sin(a)*r);
+  }
+  x.globalAlpha=1;x.textAlign='left';x.fillStyle='#fff';x.shadowColor='#ff2e63';x.shadowBlur=18;
+  let from=3000;
+  for(const l of lines){
+    x.font=font(800,l.size);let px=-l.w/2;
+    for(const ch of l.t){
+      const k=clamp((t-from)/450);from+=90;
+      x.globalAlpha=k;x.fillText(ch,px,-l.y*S+(1-k)*14);px+=x.measureText(ch).width;
+    }
   }
   x.restore();requestAnimationFrame(draw);
 }
