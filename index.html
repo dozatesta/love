@@ -22,21 +22,29 @@ const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function inHeart(px,py){const a=px*px+py*py-1;return a*a*a-px*px*py*py*py<=0}
 function build(){
   const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);
-  const s=Math.min(W/2.45,H/2.7),cx=W/2,cy=H/2-s*.1,boxes=[];items=[];
-  for(let n=0,i=0;n<9000&&items.length<320;n++){
-    const big=items.length===0;
-    const text=big?words[0]:words[i%words.length];
-    const size=big?s*.19:Math.max(7,s*(n<1500?.085:n<4000?.065:.048));
-    x.font=(big?'700 ':'500 ')+size+'px system-ui,sans-serif';
-    const w=x.measureText(text).width,h=size*1.15;
-    const px=big?cx:cx+(Math.random()*2.3-1.15)*s,py=big?cy:cy+(Math.random()*2.3-1.15)*s;
-    const fit=[-.5,0,.5].every(k=>[-.4,.4].every(m=>inHeart((px+k*w-cx)/s,-(py+m*h-cy)/s+.1)));
-    const box=[px-w/2-1,py-h/2,px+w/2+1,py+h/2];
-    if(!fit||boxes.some(b=>box[0]<b[2]&&box[2]>b[0]&&box[1]<b[3]&&box[3]>b[1]))continue;
-    boxes.push(box);
-    items.push({text,font:x.font,px,py,color:big?'#fff':colors[i%colors.length],fx:Math.random()*W,fy:Math.random()*H,delay:big?1600:Math.random()*1200});
-    i++;
+  const s=Math.min(W/2.4,H/2.6),cx=W/2,cy=H/2+s*.12,step=.075,fs=s*step*.86;items=[];
+  const add=(text,size,weight,px,py,color,delay)=>items.push({text,font:weight+' '+size+'px system-ui,sans-serif',px,py,color,fx:Math.random()*W,fy:Math.random()*H,delay});
+  let i=1,row=0;
+  for(let y=1.2;y>-.98;y-=step,row++){
+    const spans=[];let from=null;
+    for(let u=-1.2;u<=1.2;u+=.005){
+      const on=inHeart(u,y)&&!(y<.5&&y>-.02&&Math.abs(u)<.9);
+      if(on&&from===null)from=u;
+      if(!on&&from!==null){spans.push([from,u]);from=null}
+    }
+    for(const [l,r] of spans){
+      const width=(r-l)*s;if(width<fs)continue;
+      x.font='600 '+fs+'px system-ui,sans-serif';
+      const gap=fs*.3,list=[];let total=-gap;
+      while(total<width){const t=words[i++%words.length],w=x.measureText(t).width;list.push([t,w]);total+=w+gap}
+      const k=width/total;let px=cx+l*s;
+      for(const [t,w] of list){add(t,fs*k,600,px+w*k/2,cy-y*s,colors[i++%4],row*40+Math.random()*400);px+=(w+gap)*k}
+    }
   }
+  [['Я люблю тебя,',.36],['моя Катенька',.12]].forEach(([t,y])=>{
+    x.font='800 100px system-ui,sans-serif';
+    add(t,Math.min(s*.23,170*s/x.measureText(t).width),800,cx,cy-y*s,'#fff',1500);
+  });
   start=performance.now();
 }
 function draw(now){
